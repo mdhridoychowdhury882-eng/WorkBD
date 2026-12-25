@@ -75,4 +75,79 @@ function createGig(){let title=gigTitle.value.trim(),price=Number(gigPrice.value
 function showWithdraw(){alert('Withdraw request demo-তে দেখানো হচ্ছে না। Real bKash/Nagad payout চালু করতে verified merchant arrangement ও backend integration প্রয়োজন।')}
 function renderTabFromButton(tab){let b=[...document.querySelectorAll('.tab')].find(x=>x.textContent.toLowerCase().includes(tab));if(b)showTab(tab,b)}
 updateUser();renderGigs();renderJobs();renderDashboard();
-</script></body></html>
+</script><script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
+  signOut
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCeKf_F7evkw1sVp10706VGPZQheefGLuM",
+  authDomain: "workbd-9a4a4.firebaseapp.com",
+  projectId: "workbd-9a4a4",
+  storageBucket: "workbd-9a4a4.firebasestorage.app",
+  messagingSenderId: "443587993157",
+  appId: "1:443587993157:web:8c99578ab2bc17709c0d2c",
+  measurementId: "G-JC853Q1PLD"
+};
+
+const app = initializeApp(firebaseConfig);
+const authFirebase = getAuth(app);
+
+window.auth = async function(mode) {
+  const name = document.getElementById("authName").value.trim();
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPass").value;
+
+  try {
+    let credential;
+
+    if (mode === "register") {
+      if (!name) {
+        alert("আপনার নাম লিখুন");
+        return;
+      }
+
+      credential = await createUserWithEmailAndPassword(
+        authFirebase, email, password
+      );
+
+      await updateProfile(credential.user, {
+        displayName: name
+      });
+    } else {
+      credential = await signInWithEmailAndPassword(
+        authFirebase, email, password
+      );
+    }
+
+    const firebaseUser = credential.user;
+
+    localStorage.setItem("wbd_user", JSON.stringify({
+      name: firebaseUser.displayName || name || "User",
+      email: firebaseUser.email,
+      uid: firebaseUser.uid,
+      role: "freelancer",
+      roles: ["freelancer", "client"]
+    }));
+
+    alert("সফলভাবে " + (mode === "register" ? "Account তৈরি" : "Login") + " হয়েছে!");
+    location.reload();
+
+  } catch (error) {
+    alert("সমস্যা হয়েছে: " + error.message);
+  }
+};
+
+window.logout = async function() {
+  await signOut(authFirebase);
+  localStorage.removeItem("wbd_user");
+  location.reload();
+};
+</script>
+</body>
+</html> </body></html>

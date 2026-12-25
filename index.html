@@ -84,7 +84,12 @@ import {
   updateProfile,
   signOut
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
-
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCeKf_F7evkw1sVp10706VGPZQheefGLuM",
   authDomain: "workbd-9a4a4.firebaseapp.com",
@@ -97,7 +102,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const authFirebase = getAuth(app);
-
+const db = getFirestore(app);
 window.auth = async function(mode) {
   const name = document.getElementById("authName").value.trim();
   const email = document.getElementById("authEmail").value.trim();
@@ -118,7 +123,11 @@ window.auth = async function(mode) {
 
       await updateProfile(credential.user, {
         displayName: name
-      });
+      });await setDoc(doc(db, "users", credential.user.uid), {
+  displayName: name,
+  email: credential.user.email,
+  createdAt: serverTimestamp()
+});
     } else {
       credential = await signInWithEmailAndPassword(
         authFirebase, email, password

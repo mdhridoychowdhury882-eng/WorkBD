@@ -67,8 +67,32 @@ function renderTab(tab='overview'){let el=document.getElementById('tabContent');
 if(tab==='overview')el.innerHTML=`<div class="grid"><div class="panel"><div class="muted">Account type</div><h2>${user.role==='client'?'Client':'Freelancer'}</h2></div><div class="panel"><div class="muted">My job posts</div><h2>${jobs.filter(j=>j.client===user.name).length}</h2></div><div class="panel"><div class="muted">Applications</div><h2>${applications.filter(a=>a.email===user.email).length}</h2></div></div><p class="muted">একই account থেকে Freelancer ও Client—দুই mode ব্যবহার করতে পারবেন। উপরের “Switch to …” বাটনে চাপ দিয়ে mode বদলান।</p>`;
 if(tab==='myjobs')el.innerHTML=user.role==='client'?jobs.filter(j=>j.client===user.name).map(j=>`<div class="job"><div><h3>${esc(j.title)}</h3><span class="muted">${money(j.budget)} · ${applications.filter(a=>a.jobId===j.id).length} applications</span></div><span class="tag">Open</span></div>`).join('')||'<div class="empty">আপনি এখনো job post করেননি।</div>':'<div class="empty">My Jobs tab client account-এর জন্য।</div>';
 if(tab==='mygigs')el.innerHTML=user.role==='freelancer'?`<button class="primary" onclick="showCreateGig()">+ Create Service</button><div style="margin-top:14px">${gigs.filter(g=>g.owner===user.email).map(g=>`<div class="job"><b>${esc(g.title)}</b><span>${money(g.price)}</span></div>`).join('')||'<p class="muted">আপনার service এখনো নেই।</p>'}</div>`:'<div class="empty">Service তৈরি করতে Freelancer account ব্যবহার করুন।</div>';
-if(tab==='wallet')el.innerHTML=`<div class="notice">Wallet preview only. এখানে কোনো টাকা জমা বা উত্তোলন হয় না। bKash/Nagad-এর real payment চালুর আগে merchant/payment gateway approval এবং secure backend দরকার।</div><h2>৳0.00</h2><p class="muted">Available balance (demo)</p><button class="outline" onclick="showWithdraw()">Withdraw request</button>`;
+if(tab==='wallet')el.innerHTML=`
+<div class="notice">
+Wallet preview only. এখানে এখনো real টাকা জমা বা উত্তোলন হয় না।
+</div>
+
+<div class="card">
+<h3>👤 Client Wallet</h3>
+<h2>৳0.00</h2>
+<p class="muted">Available balance</p>
+<p>কাজের জন্য টাকা জমা ও Freelancer-কে payment দিতে পারবেন।</p>
+</div>
+
+<div class="card">
+<h3>💼 Freelancer Wallet</h3>
+<h2>৳0.00</h2>
+<p class="muted">Available balance</p>
+<p>কাজের আয় এখানে জমা হবে। KYC Verified হলে টাকা Withdraw করতে পারবেন।</p>
+</div>
+
+<div class="notice">
+Freelancer Wallet থেকে Client Wallet-এ Transfer করলে ২৫% Fee কাটা হবে।
+</div>
+`;
+                                 
 }
+  
 function renderDashboard(){renderTab('overview')}
 function showCreateGig(){document.getElementById('modalRoot').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="close" onclick="closeModal()">✕</button><h2>Create Service</h2><div class="field"><label>Service title</label><input id="gigTitle" placeholder="আপনি কী service দেবেন?"></div><div class="field"><label>Category</label><select id="gigCat"><option>Design</option><option>Writing</option><option>Marketing</option><option>Development</option></select></div><div class="field"><label>Starting price (BDT)</label><input id="gigPrice" type="number" min="1" placeholder="1000"></div><div class="field"><label>Description</label><textarea id="gigDesc"></textarea></div><button class="primary" style="width:100%" onclick="createGig()">Publish Service</button></div></div>`}
 function createGig(){let title=gigTitle.value.trim(),price=Number(gigPrice.value),desc=gigDesc.value.trim();if(!title||!price||!desc){alert('সব তথ্য পূরণ করুন');return}gigs.unshift({id:Date.now(),title,price,desc,cat:gigCat.value,seller:user.name,owner:user.email,icon:'💼'});save();closeModal();renderGigs();alert('Service demo marketplace-এ publish হয়েছে।')}

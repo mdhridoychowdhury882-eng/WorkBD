@@ -70,6 +70,7 @@ function updateUser(){
     });
   }
 }
+  window.updateUser = updateUser;
 function switchMode(){if(!user)return;user.role=user.role==='client'?'freelancer':'client';user.roles=['freelancer','client'];localStorage.setItem('wbd_user',JSON.stringify(user));updateUser();renderDashboard();alert('এখন আপনি '+(user.role==='client'?'Client':'Freelancer')+' Mode-এ আছেন।');}
 function logout(){user=null;localStorage.removeItem('wbd_user');updateUser();renderDashboard()}
 function requireRole(role,fn){if(!user){openAuth('register');return}if(user.role!==role){alert('এই কাজটি করতে '+role+' account প্রয়োজন।');return}fn()}

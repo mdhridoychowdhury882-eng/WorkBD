@@ -54,7 +54,22 @@ function searchGigs(){let q=document.getElementById('searchInput').value.toLower
 function openAuth(mode){document.getElementById('modalRoot').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="close" onclick="closeModal()">✕</button><h2>${mode==='login'?'Log in':'Join WorkBD'}</h2><div class="field"><label>Your name</label><input id="authName" placeholder="নাম" value="${mode==='login'&&user?esc(user.name):''}"></div><div class="field"><label>Email</label><input id="authEmail" type="email" placeholder="name@email.com"></div><div class="field"><label>Password</label><input id="authPass" type="password" placeholder="Demo only — not securely stored"></div>${mode==='register'?'<div class="notice">একটি account দিয়েই Freelancer ও Client—দুই mode ব্যবহার করতে পারবেন। পরে Dashboard থেকে mode বদলাতে পারবেন।</div>':''}<button class="primary" style="width:100%" onclick="auth('${mode}')">${mode==='login'?'Log in':'Create account'}</button><p class="muted" style="font-size:12px">এটি local demo account; real authentication নয়।</p></div></div>`}
 function closeModal(){document.getElementById('modalRoot').innerHTML=''}
 function auth(mode){let name=document.getElementById('authName').value.trim(),email=document.getElementById('authEmail').value.trim(),pass=document.getElementById('authPass').value;if(!name||!email||!pass){alert('সব তথ্য পূরণ করুন');return}user={name,email,role:mode==='register'?'freelancer':(user?.role||'freelancer'),roles:['freelancer','client']};localStorage.setItem('wbd_user',JSON.stringify(user));closeModal();updateUser();renderDashboard()}
-function updateUser(){document.getElementById('userLabel').textContent=user?user.name+' · '+(user.role==='client'?'Client Mode':'Freelancer Mode'):'Guest mode';document.querySelector('.navright').innerHTML=user?`<span style="font-size:13px">${esc(user.name)}</span><button class="outline" onclick="switchMode()">Switch to ${user.role==='client'?'Freelancer':'Client'}</button><button class="outline" onclick="logout()">Log out</button>`:`<button class="outline" onclick="openAuth('login')">Log in</button><button class="primary" onclick="openAuth('register')">Join WorkBD</button>`}
+function updateUser(){
+  document.getElementById('userLabel').textContent=user?user.name+' · '+(user.role==='client'?'Client Mode':'Freelancer Mode'):'Guest mode';
+
+  document.querySelector('.navright').innerHTML=user?`<span style="font-size:13px">${esc(user.name)}</span><button class="outline" onclick="switchMode()">Switch to ${user.role==='client'?'Freelancer':'Client'}</button><button class="outline" onclick="logout()">Log out</button>`:`<button class="outline" onclick="openAuth('login')">Log in</button><button class="primary" onclick="openAuth('register')">Join WorkBD</button>`;
+
+  if(user && window.checkAdmin){
+    window.checkAdmin().then(isAdmin=>{
+      if(isAdmin){
+        document.querySelector('.navright').insertAdjacentHTML(
+          'beforeend',
+          '<button class="primary" onclick="openAdminPanel()">Admin Panel</button>'
+        );
+      }
+    });
+  }
+}
 function switchMode(){if(!user)return;user.role=user.role==='client'?'freelancer':'client';user.roles=['freelancer','client'];localStorage.setItem('wbd_user',JSON.stringify(user));updateUser();renderDashboard();alert('এখন আপনি '+(user.role==='client'?'Client':'Freelancer')+' Mode-এ আছেন।');}
 function logout(){user=null;localStorage.removeItem('wbd_user');updateUser();renderDashboard()}
 function requireRole(role,fn){if(!user){openAuth('register');return}if(user.role!==role){alert('এই কাজটি করতে '+role+' account প্রয়োজন।');return}fn()}
@@ -103,6 +118,7 @@ updateUser();renderGigs();renderJobs();renderDashboard();
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 import {
   getAuth,
+  onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
@@ -180,7 +196,47 @@ window.logout = async function() {
   await signOut(authFirebase);
   localStorage.removeItem("wbd_user");
   location.reload();
+};window.checkAdmin = async function() {
+  const user = authFirebase.currentUser;
+
+  if (!user) return false;
+
+  const token = await user.getIdTokenResult(true);
+
+  return token.claims.admin === true;
+};window.openAdminPanel = async function() {
+  const allowed = await window.checkAdmin();
+
+  if (!allowed) {
+    alert("আপনার Admin access নেই!");
+    return;
+  }
+
+  let panel = document.getElementById("adminPanel");
+
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "adminPanel";
+    panel.style.cssText =
+      "position:fixed;inset:5%;background:white;z-index:99999;padding:20px;overflow:auto;border:2px solid #16a34a;border-radius:12px;color:#111";
+
+    document.body.appendChild(panel);
+  }
+
+  panel.innerHTML = `
+    <h2>WorkBD Admin Panel</h2>
+    <p>Admin access verified successfully.</p>
+    <button onclick="document.getElementById('adminPanel').remove()">
+      Close
+    </button>
+  `;
 };
+ onAuthStateChanged(authFirebase, (firebaseUser) => {
+  if (firebaseUser && typeof window.updateUser === "function") {
+    window.updateUser();
+  }
+});
+}
 </script>
 </body>
 </html> </body></html>

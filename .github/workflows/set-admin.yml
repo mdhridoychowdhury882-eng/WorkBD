@@ -1,0 +1,54 @@
+name: Set WorkBD Admin
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  set-admin:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Firebase Admin
+        run: npm install firebase-admin
+
+      - name: Set Admin Claim
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ADMIN_UID: i6SZVhXzipQ0a1pMFCdJ3dIl0l13
+        run: |
+          node <<'NODE'
+          const admin = require('firebase-admin');
+
+          const serviceAccount = JSON.parse(
+            process.env.FIREBASE_SERVICE_ACCOUNT
+          );
+
+          admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount)
+          });
+
+          async function main() {
+            const auth = admin.auth();
+            const user = await auth.getUser(process.env.ADMIN_UID);
+
+            await auth.setCustomUserClaims(user.uid, {
+              ...user.customClaims,
+              admin: true
+            });
+
+            console.log('WorkBD Admin claim set successfully.');
+          }
+
+          main().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE

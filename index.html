@@ -129,7 +129,9 @@ import {
   getFirestore,
   doc,
   setDoc,
-  serverTimestamp
+  serverTimestamp,
+  collection,
+  getDocs
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCeKf_F7evkw1sVp10706VGPZQheefGLuM",
@@ -220,17 +222,71 @@ window.logout = async function() {
     panel.id = "adminPanel";
     panel.style.cssText =
       "position:fixed;inset:5%;background:white;z-index:99999;padding:20px;overflow:auto;border:2px solid #16a34a;border-radius:12px;color:#111";
-
     document.body.appendChild(panel);
   }
 
   panel.innerHTML = `
     <h2>WorkBD Admin Panel</h2>
-    <p>Admin access verified successfully.</p>
-    <button onclick="document.getElementById('adminPanel').remove()">
-      Close
-    </button>
+    <h3>Users Management</h3>
+    <p id="userLoading">Loading users...</p>
+    <div id="usersTable"></div>
+    <button id="refreshUsers">Refresh</button>
+    <button id="closeAdmin">Close</button>
   `;
+
+  document.getElementById("closeAdmin").onclick = () => panel.remove();
+
+  document.getElementById("refreshUsers").onclick = () => {
+    window.openAdminPanel();
+  };
+
+  try {
+    const snapshot = await getDocs(collection(db, "users"));
+
+    const loading = document.getElementById("userLoading");
+    const tableContainer = document.getElementById("usersTable");
+
+    loading.textContent = "Total Users: " + snapshot.size;
+
+    const table = document.createElement("table");
+    table.style.cssText = "width:100%;border-collapse:collapse;margin-top:15px";
+
+    const header = document.createElement("tr");
+
+    ["Name", "Email", "Registration Date"].forEach(title => {
+      const th = document.createElement("th");
+      th.textContent = title;
+      th.style.cssText = "border:1px solid #ccc;padding:8px";
+      header.appendChild(th);
+    });
+
+    table.appendChild(header);
+
+    snapshot.forEach(userDoc => {
+      const data = userDoc.data();
+      const tr = document.createElement("tr");
+
+      const created = data.createdAt?.toDate
+        ? data.createdAt.toDate().toLocaleDateString()
+        : "N/A";
+
+      [data.displayName || "N/A", data.email || "N/A", created]
+        .forEach(value => {
+          const td = document.createElement("td");
+          td.textContent = value;
+          td.style.cssText = "border:1px solid #ccc;padding:8px";
+          tr.appendChild(td);
+        });
+
+      table.appendChild(tr);
+    });
+
+    tableContainer.appendChild(table);
+
+  } catch (error) {
+    document.getElementById("userLoading").textContent =
+      "Users load failed: " + error.message;
+  }
 };
  onAuthStateChanged(authFirebase, (firebaseUser) => {
   if (firebaseUser && typeof window.updateUser === "function") {

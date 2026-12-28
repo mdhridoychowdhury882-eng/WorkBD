@@ -76,7 +76,48 @@ function logout(){user=null;localStorage.removeItem('wbd_user');updateUser();ren
 function requireRole(role,fn){if(!user){openAuth('register');return}if(user.role!==role){alert('এই কাজটি করতে '+role+' account প্রয়োজন।');return}fn()}
 function viewGig(id){let g=gigs.find(x=>x.id===id);alert(g.title+'\\n\\n'+g.desc+'\\n\\nStarting at '+money(g.price)+'\\n\\nDemo: order/checkout চালু করতে backend প্রয়োজন।')}
 function showPostJob(){document.getElementById('modalRoot').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="close" onclick="closeModal()">✕</button><h2>Post a Job</h2><div class="field"><label>Job title</label><input id="jobTitle" placeholder="যেমন: Need a logo designer"></div><div class="field"><label>Category</label><select id="jobCat"><option>Design</option><option>Writing</option><option>Marketing</option><option>Development</option></select></div><div class="field"><label>Budget (BDT)</label><input id="jobBudget" type="number" min="1" placeholder="3000"></div><div class="field"><label>Description</label><textarea id="jobDesc" placeholder="কাজের বিস্তারিত লিখুন"></textarea></div><button class="primary" style="width:100%" onclick="postJob()">Publish Job</button></div></div>`}
-function postJob(){let title=jobTitle.value.trim(),budget=Number(jobBudget.value),description=jobDesc.value.trim();if(!title||!budget||!description){alert('সব তথ্য পূরণ করুন');return}jobs.unshift({id:Date.now(),title,category:jobCat.value,budget,description,client:user.name});save();closeModal();renderJobs();renderDashboard()}
+async function postJob() {
+  let title = jobTitle.value.trim();
+  let budget = Number(jobBudget.value);
+  let description = jobDesc.value.trim();
+
+  if (!title || !budget || !description) {
+    alert('সব তথ্য পূরণ করুন');
+    return;
+  }
+
+  try {
+    if (!window.saveJobToFirestore) {
+      throw new Error("Firebase function not available");
+    }
+
+    const jobData = {
+      title,
+      category: jobCat.value,
+      budget,
+      description,
+      client: user.name
+    };
+
+    await window.saveJobToFirestore(jobData);
+
+    jobs.unshift({
+      id: Date.now(),
+      ...jobData
+    });
+
+    save();
+    closeModal();
+    renderJobs();
+    renderDashboard();
+
+    alert("Job successfully posted!");
+
+  } catch (error) {
+    console.error(error);
+    alert("Job Post Failed: " + error.message);
+  }
+}
 function applyJob(id){if(!user){openAuth('register');return}if(user.role!=='freelancer'){alert('Apply করতে Freelancer account ব্যবহার করুন।');return}if(applications.some(a=>a.jobId===id&&a.email===user.email)){alert('আপনি ইতিমধ্যে apply করেছেন।');return}applications.push({jobId:id,email:user.email,name:user.name});save();alert('Demo application জমা হয়েছে!')}
 function showTab(tab,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');renderTab(tab)}
 function renderTab(tab='overview'){let el=document.getElementById('tabContent');if(!user){el.innerHTML='<div class="empty">Dashboard দেখতে Log in বা Join করুন।</div>';return}
@@ -131,7 +172,8 @@ import {
   setDoc,
   serverTimestamp,
   collection,
-  getDocs
+getDocs,
+addDoc
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCeKf_F7evkw1sVp10706VGPZQheefGLuM",
@@ -146,6 +188,23 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const authFirebase = getAuth(app);
 const db = getFirestore(app);
+  window.saveJobToFirestore = async function(jobData) {
+  const currentUser = authFirebase.currentUser;
+
+  if (!currentUser) {
+    throw new Error("Please login first");
+  }
+
+  await addDoc(collection(db, "jobs"), {
+    title: jobData.title,
+    category: jobData.category,
+    budget: jobData.budget,
+    description: jobData.description,
+    client: jobData.client,
+    ownerUid: currentUser.uid,
+    createdAt: serverTimestamp()
+  });
+};
 window.auth = async function(mode) {
   const name = document.getElementById("authName").value.trim();
   const email = document.getElementById("authEmail").value.trim();

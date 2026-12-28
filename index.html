@@ -253,7 +253,7 @@ window.logout = async function() {
 
     const header = document.createElement("tr");
 
-    ["Name", "Email", "Registration Date"].forEach(title => {
+    ["Name", "Email", "Registration Date", "Account Status"].forEach(title => {
       const th = document.createElement("th");
       th.textContent = title;
       th.style.cssText = "border:1px solid #ccc;padding:8px";
@@ -270,7 +270,12 @@ window.logout = async function() {
         ? data.createdAt.toDate().toLocaleDateString()
         : "N/A";
 
-      [data.displayName || "N/A", data.email || "N/A", created]
+      [
+  data.displayName || "N/A",
+  data.email || "N/A",
+  created,
+  data.accountStatus || "unknown"
+]
         .forEach(value => {
           const td = document.createElement("td");
           td.textContent = value;
